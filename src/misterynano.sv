@@ -8,6 +8,9 @@
 
 module misterynano #( 
   parameter     SDRAM_WIDTH = 32,
+  // top three bits of the 4 MB flash word address of the TOS images: 001 = byte $100000
+  // (upstream). Boards whose flash has other uses below can move the whole 1 MB block.
+  parameter [2:0] TOS_FLASH_BASE = 3'b001,
   parameter     SD_CLK_DIV = 3'd0,      // clock divider for SD card, 0 should be fine for 32 Mhz main clock
   parameter		EXTERNAL_PARPORT = 1'b0 // set to 1 to enable external parport
 ) (
@@ -143,6 +146,8 @@ assign screen = system_screen;
 wire rom_n;
 wire [23:1] rom_addr;
 wire [15:0] rom_dout;
+wire rom_stream, rom_stream_ok, rom_stream_hit, rom_stream_buf;
+wire [3:0] rom_stream_word;
 
 wire flash_ready;
 
@@ -156,9 +161,14 @@ flash flash (
     // cpu expects ROM to start at $fc0000 and it is in fact is at $100000 in
     // ST mode and at $140000 in STE mode. $180000 and $1c0000 are the secondary
     // slots which can be selected from the OSD
-    .address( { 3'b001, system_tos_slot, (system_chipset >= 2'd2)?1'b1:1'b0, rom_addr[17:1] } ),
+    .address( { TOS_FLASH_BASE, system_tos_slot, (system_chipset >= 2'd2)?1'b1:1'b0, rom_addr[17:1] } ),
     .cs( !rom_n ),
     .dout(rom_dout),
+    .stream_en(rom_stream),
+    .stream_ok(rom_stream_ok),
+    .stream_hit(rom_stream_hit),
+    .stream_buf(rom_stream_buf),
+    .stream_word(rom_stream_word),
 
     .mspi_cs(mspi_cs),
     .mspi_di(mspi_di),
@@ -418,6 +428,9 @@ wire [7:0] serial_rx_available;
 wire       serial_rx_strobe;
 wire [7:0] serial_rx_data;
 
+// time information for rtc received via NTP
+wire [11:0] rtc;   
+   
 sysctrl sysctrl (
         .clk(clk32),
         .reset(por),
@@ -436,6 +449,8 @@ sysctrl sysctrl (
 		.port_in_available(serial_rx_available),
         .port_in_strobe(serial_rx_strobe),
 		.port_in_data(serial_rx_data),	 
+
+		.rtc(rtc),	 
 				 
         // values controlled by the OSD
 `ifdef DISABLE_BLITTER
@@ -545,6 +560,9 @@ atarist atarist (
 	.serial_rx_strobe    ( serial_rx_strobe    ),
 	.serial_rx_data      ( serial_rx_data      ),
 
+    // real time 
+    .rtc(rtc),
+				 
 	// parallel port
     .parallel_strobe_oe  ( parallel_strobe_oe  ),
     .parallel_strobe_in  ( parallel_strobe_in_int ), 
@@ -595,10 +613,16 @@ atarist atarist (
     .rom_n(rom_n),
     .rom_addr(rom_addr),
     .rom_data_out(rom_dout),
+    .rom_stream(rom_stream),
+    .rom_stream_ok(rom_stream_ok),
+    .rom_stream_hit(rom_stream_hit),
+    .rom_stream_word(rom_stream_word),
+    .rom_stream_buf(rom_stream_buf),
 
     // external configurations
     .blitter_en(system_chipset >= 2'd1),    // MegaST (1) or STE (2)
-    .ste(system_chipset >= 2'd2),           // STE (2)
+    .ste(system_chipset >= 2'd2),           // STE (2) or Mega STE (3)
+    .mste(system_chipset == 2'd3),          // Mega STE (3)
     .enable_extra_ram(system_memory),       // enable extra ram
     .floppy_protected(system_floppy_wprot), // floppy write protection
     .cubase_en(system_cubase_en),           // enable cubase dongles
