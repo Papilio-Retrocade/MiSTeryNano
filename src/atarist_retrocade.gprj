@@ -86,7 +86,7 @@
         <File path="tang/nano20k/gowin_dpb/sector_dpram.v" type="file.verilog" enable="1"/>
         <File path="tang/nano20k/gowin_rpll/flash_pll.v" type="file.verilog" enable="1"/>
         <File path="tang/nano20k/gowin_rpll/pll_160m.v" type="file.verilog" enable="1"/>
-        <File path="tang/retrocade/sdram.v" type="file.verilog" enable="1"/>
+        <File path="tang/primer25k/sdram.v" type="file.verilog" enable="1"/>
         <File path="tang/nano20k/video.v" type="file.verilog" enable="1"/>
         <File path="tang/nano20k/video2hdmi.v" type="file.verilog" enable="1"/>
         <File path="tang/nano20k/ws2812.v" type="file.verilog" enable="1"/>
@@ -100,7 +100,7 @@
     <Options>
         <Option name="syn_top" value="top"/>
         <Option name="use_mspi_as_gpio" value="1"/>
-        <Option name="use_sspi_as_gpio" value="0"/>
+        <Option name="use_sspi_as_gpio" value="1"/>
         <Option name="use_ready_as_gpio" value="0"/>
         <Option name="use_done_as_gpio" value="0"/>
     </Options>

@@ -6,7 +6,8 @@
 
     Differences from tang/nano20k/top.sv:
      - No BL616 / M0S Dock: single SPI companion via pmod_companion_*
-     - External 16-bit MiSTer SDRAM (not internal 32-bit GW2AR SDRAM)
+     - External 16-bit MiSTer SDRAM (not internal 32-bit GW2AR SDRAM), driven by
+       upstream's tang/primer25k/sdram.v with the buses sliced to 16 bits
      - Full 13-bit SDRAM address (no truncation)
      - No physical reset/user buttons (tied 0 internally)
      - No DB9 joystick ports (io/spare tied to 6'b111111 internally)
@@ -38,7 +39,6 @@ module top(
 
   // External 16-bit MiSTer SDRAM module on 40-pin port
   output        O_sdram_clk,
-  output        O_sdram_cke,
   output        O_sdram_cs_n,
   output        O_sdram_cas_n,
   output        O_sdram_ras_n,
@@ -87,11 +87,20 @@ wire [5:0]  r;
 wire [5:0]  g;
 wire [5:0]  b;
 
-// Full 13-bit SDRAM address for external MiSTer SDRAM (no truncation)
-wire [12:0] sdram_addr;
-assign O_sdram_addr = sdram_addr;
+// Upstream's own SDRAM controller (tang/primer25k/sdram.v) has 32 data bits and
+// 4 byte masks, of which the MiSTer SDRAM uses 16 and 2. Same as primer25k/top.sv.
+// The module's clock enable output is left unconnected and has no pin: the working
+// C64 port does the same (chip select is on L14 there; the v1.5 schematic and
+// README name T9 and B14, but T9 gave no HDMI on the bench, Aug 8 2026).
+wire [31:0] sdram_dq;
+assign IO_sdram_dq = sdram_dq[15:0];
+wire [3:0]  sdram_dqm;
+assign O_sdram_dqm = sdram_dqm[1:0];
 
-misterynano #(.SDRAM_WIDTH(16)) misterynano (
+// TOS images: flash byte $300000-$3FFFFF (3'b011). FPGA Companion erases $100000-$2FFFFF
+// when it writes a core and the Loader's /fpga-update erases $000000-$1FFFFF, so
+// upstream's $100000 would be wiped on every core load.
+misterynano #(.TOS_FLASH_BASE(3'b011)) misterynano (
   // No physical buttons on Retrocade — tie inactive
   .reset ( 1'b0 ),
   .user  ( 1'b0 ),
@@ -112,17 +121,17 @@ misterynano #(.SDRAM_WIDTH(16)) misterynano (
   .mspi_wp   ( mspi_wp   ),
   .mspi_do   ( mspi_do   ),
 
-  // External 16-bit SDRAM
+  // External 16-bit SDRAM (upstream controller)
   .sdram_clk   ( O_sdram_clk   ),
-  .sdram_cke   ( O_sdram_cke   ),
+  .sdram_cke   (               ),
   .sdram_cs_n  ( O_sdram_cs_n  ),
   .sdram_cas_n ( O_sdram_cas_n ),
   .sdram_ras_n ( O_sdram_ras_n ),
   .sdram_wen_n ( O_sdram_wen_n ),
-  .sdram_dq    ( IO_sdram_dq   ),
-  .sdram_addr  ( sdram_addr    ),
+  .sdram_dq    ( sdram_dq      ),
+  .sdram_addr  ( O_sdram_addr  ),
   .sdram_ba    ( O_sdram_ba    ),
-  .sdram_dqm   ( O_sdram_dqm   ),
+  .sdram_dqm   ( sdram_dqm     ),
 
   // No DB9 joystick ports — tie inactive (all buttons released = high)
   .io    ( 6'b111111 ),

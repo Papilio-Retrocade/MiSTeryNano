@@ -8,6 +8,9 @@
 
 module misterynano #( 
   parameter     SDRAM_WIDTH = 32,
+  // top three bits of the 4 MB flash word address of the TOS images: 001 = byte $100000
+  // (upstream). Boards whose flash has other uses below can move the whole 1 MB block.
+  parameter [2:0] TOS_FLASH_BASE = 3'b001,
   parameter     SD_CLK_DIV = 3'd0,      // clock divider for SD card, 0 should be fine for 32 Mhz main clock
   parameter		EXTERNAL_PARPORT = 1'b0 // set to 1 to enable external parport
 ) (
@@ -158,7 +161,7 @@ flash flash (
     // cpu expects ROM to start at $fc0000 and it is in fact is at $100000 in
     // ST mode and at $140000 in STE mode. $180000 and $1c0000 are the secondary
     // slots which can be selected from the OSD
-    .address( { 3'b001, system_tos_slot, (system_chipset >= 2'd2)?1'b1:1'b0, rom_addr[17:1] } ),
+    .address( { TOS_FLASH_BASE, system_tos_slot, (system_chipset >= 2'd2)?1'b1:1'b0, rom_addr[17:1] } ),
     .cs( !rom_n ),
     .dout(rom_dout),
     .stream_en(rom_stream),
