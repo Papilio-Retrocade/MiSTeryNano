@@ -9,6 +9,7 @@
         <File path="atarist/acia.v" type="file.verilog" enable="1"/>
         <File path="atarist/acsi.v" type="file.verilog" enable="1"/>
         <File path="atarist/atarist.v" type="file.verilog" enable="1"/>
+        <File path="atarist/mste_cache.v" type="file.verilog" enable="1"/>
         <File path="atarist/cubase2_dongle.v" type="file.verilog" enable="1"/>
         <File path="atarist/cubase3_dongle.v" type="file.verilog" enable="1"/>
         <File path="atarist/dma.v" type="file.verilog" enable="1"/>
@@ -71,6 +72,7 @@
         <File path="jt49/jt49_noise.v" type="file.verilog" enable="1"/>
         <File path="misc/atarist_keymap.v" type="file.verilog" enable="1"/>
         <File path="misc/hid.v" type="file.verilog" enable="1"/>
+        <File path="misc/lmc1992.v" type="file.verilog" enable="1"/>
         <File path="misc/mcu_spi.v" type="file.verilog" enable="1"/>
         <File path="misc/osd_u8g2.v" type="file.verilog" enable="1"/>
         <File path="misc/scandoubler.v" type="file.verilog" enable="1"/>
