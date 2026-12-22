@@ -97,10 +97,10 @@ assign IO_sdram_dq = sdram_dq[15:0];
 wire [3:0]  sdram_dqm;
 assign O_sdram_dqm = sdram_dqm[1:0];
 
-// TOS images: flash byte $300000-$3FFFFF (3'b011). FPGA Companion erases $100000-$2FFFFF
-// when it writes a core and the Loader's /fpga-update erases $000000-$1FFFFF, so
-// upstream's $100000 would be wiped on every core load.
-misterynano #(.TOS_FLASH_BASE(3'b011)) misterynano (
+// TOS images: flash byte $100000-$1FFFFF (3'b001), the upstream address. The
+// loader's core update must not erase this range (see papilio-works
+// retrocade-hardware/flash-memory-map.md).
+misterynano #(.TOS_FLASH_BASE(3'b001)) misterynano (
   // No physical buttons on Retrocade — tie inactive
   .reset ( 1'b0 ),
   .user  ( 1'b0 ),

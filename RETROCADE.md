@@ -39,17 +39,16 @@ release.** See "Using your own TOS" below.
 
 ## Where the TOS images live in the flash
 
-The Tang's flash chip is 8 MB (read from the board: JEDEC ID `0x0B4017`). FPGA Companion erases
-`0x100000`-`0x2FFFFF` when it writes a core from the SD card, and the Loader's FPGA update erases
-`0x000000`-`0x1FFFFF`. So on the Retrocade the TOS images are kept **above that, at `0x300000`**
-(upstream MiSTeryNano uses `0x100000`, which would be wiped):
+The Tang's flash chip is 8 MB (read from the board: JEDEC ID `0x0B4017`). The TOS images
+are at the upstream MiSTeryNano addresses starting at `0x100000`. The core bitstream is under 1 MB at `0x000000`
+and the other cores' ROMs sit above these slots (full map: `retrocade-hardware/flash-memory-map.md` in papilio-works):
 
 | Address | TOS slot |
 |---|---|
-| `0x300000` | Primary ST TOS |
-| `0x340000` | Primary STE TOS |
-| `0x380000` | Secondary ST TOS |
-| `0x3C0000` | Secondary STE TOS |
+| `0x100000` | Primary ST TOS |
+| `0x140000` | Primary STE TOS |
+| `0x180000` | Secondary ST TOS |
+| `0x1C0000` | Secondary STE TOS |
 
 Each slot is 256 KB. The slot used is chosen in the OSD: System, TOS Slot. In ST mode the core reads the
 ST address, in STE mode the STE address. The 256 KB EmuTOS image works for both, so for EmuTOS write it to
@@ -66,15 +65,15 @@ Replace `BOARD_IP` with your board's address (FPGA Companion prints it in the OS
 ```
 curl -X POST http://BOARD_IP:3232/goto-loader
 # wait a few seconds for the board to come back in the loader, then:
-curl -X POST "http://BOARD_IP:3232/fpga-flash-write?addr=0x300000" --data-binary @etos256us.img
-curl -X POST "http://BOARD_IP:3232/fpga-flash-write?addr=0x340000" --data-binary @etos256us.img
+curl -X POST "http://BOARD_IP:3232/fpga-flash-write?addr=0x100000" --data-binary @etos256us.img
+curl -X POST "http://BOARD_IP:3232/fpga-flash-write?addr=0x140000" --data-binary @etos256us.img
 curl -X POST http://BOARD_IP:3232/resume
 ```
 
-Each write answers "Wrote 262144 bytes at ..., verified." The loader only accepts addresses from `0x200000`
-up on 4 KB boundaries, so it cannot overwrite the bitstream area. The area was blank before; if you have
-used other cores that keep data there (the C64 core keeps its 1541 DOS ROMs at `0x200000`), `0x300000` is
-clear of them.
+Each write answers "Wrote 262144 bytes at ..., verified." The loader only accepts 4 KB aligned addresses
+from its data-flash floor: `0x200000` in loader v0.1.4, `0x100000` in the release that follows the lowered-floor change
+(papilio-esp-bootloader PR). **With v0.1.4 these slots cannot be written by curl; use the Board Recovery page's BIOS folder
+install once the newer loader is out.** The slots do not overlap the C64 DOS ROMs at `0x200000`.
 
 **2. Load the core.** With the Papilio Loader app (Saved Files Library, or the FPGA tab), program
 `atarist_retrocade.bin` to the FPGA. This is how it was tested, to the FPGA's RAM (the Loader's `sram`
